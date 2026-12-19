@@ -16,9 +16,11 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npx cap add android
+      - run: cp -r icons/. android/app/src/main/res/
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && for i in 1 2 3; do ./gradlew assembleDebug && break || sleep 30; done
       - uses: actions/upload-artifact@v4
         with:
           name: SwingScanner-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
