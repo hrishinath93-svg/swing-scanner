@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Swing Scanner</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<style>
+:root{--bg:#0b1220;--card:#131c31;--ink:#e8edf7;--mute:#8d9ab5;--line:#243050;--g:#22c55e;--r:#ef4444;--a:#f59e0b;--b:#3b82f6;--p:#8b5cf6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(120% 50% at 0 0,#1b2a55 0,transparent 60%),var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:manipulation}
+.app{max-width:520px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 100px}
+h1{margin:0;font-size:22px;background:linear-gradient(90deg,#60a5fa,#a78bfa,#34d399);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:16px;margin:18px 2px 8px}small,.mute{color:var(--mute);font-size:12.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.cand{cursor:pointer}.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:99px;margin:6px 4px 0 0;background:#1f2b4a}
+.tag.d{background:#14532d;color:#86efac}.tag.s{background:#7f1d1d;color:#fca5a5}.tag.b{background:#1e3a8a;color:#bfdbfe}.tag.p{background:#4c1d95;color:#ddd6fe}.tag.a{background:#78350f;color:#fde68a}
+.sc{font-weight:700;color:var(--g)}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 6px;text-align:center}
+.grid div{background:#0e1730;border-radius:10px;padding:6px 2px;font-weight:600;font-size:13px}.grid small{display:block;font-weight:400}
+.btn{border:0;border-radius:12px;padding:12px 16px;font:600 15px system-ui,sans-serif;color:#fff;background:linear-gradient(135deg,#3b82f6,#8b5cf6);cursor:pointer}
+.btn.g{background:transparent;border:1px solid var(--line);color:var(--ink)}.btn.w{width:100%}
+.g{color:var(--g)}.r{color:var(--r)}.a{color:var(--a)}
+.chip{display:inline-block;padding:5px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:#1f2b4a}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:#0e1730;border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+.tabs>div{display:flex;width:100%;max-width:520px}.tab{flex:1;border:0;background:none;color:var(--mute);font:600 12px system-ui;padding:8px;cursor:pointer}.tab span{display:block;font-size:20px}.tab.on{color:#a5b4fc}
+input,textarea{width:100%;background:#0e1730;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px;font:15px system-ui;margin:4px 0 10px}
+label{font-size:13px;color:var(--mute)}.cb{display:flex;align-items:center;gap:10px;margin:8px 0}.cb input{width:22px;height:22px;margin:0}
+.det{position:fixed;inset:0;background:var(--bg);z-index:20;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 40px}.det>div{max-width:520px;margin:0 auto}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#a78bfa)}
+.note{font-size:12px;color:var(--mute);border-left:3px solid var(--a);padding-left:10px;margin:14px 2px}
+.warn{background:#3a2a0b;border:1px solid #78531a;color:#fde68a;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13.5px}
+</style></head><body>
+<div class="app" id="app"></div><div id="det"></div>
+<div class="tabs"><div><button class="tab on" data-a="tab" data-v="scan"><span>📡</span>Scanner</button><button class="tab" data-a="tab" data-v="hold"><span>💼</span>Holdings</button><button class="tab" data-a="tab" data-v="set"><span>⚙️</span>Settings</button></div></div>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DEF=['RELIANCE','TCS','HDFCBANK','ICICIBANK','INFY','HINDUNILVR','ITC','SBIN','BHARTIARTL','KOTAKBANK','LT','AXISBANK','ASIANPAINT','MARUTI','SUNPHARMA','TITAN','BAJFINANCE','ULTRACEMCO','NESTLEIND','WIPRO','HCLTECH','NTPC','POWERGRID','M&M','TATASTEEL','JSWSTEEL','ONGC','COALINDIA','ADANIENT','ADANIPORTS','BAJAJFINSV','TECHM','INDUSINDBK','GRASIM','CIPLA','DRREDDY','EICHERMOT','HEROMOTOCO','BPCL','APOLLOHOSP','DIVISLAB','BRITANNIA','HINDALCO','TATACONSUM','BAJAJ-AUTO','SHRIRAMFIN','TRENT','BEL','HDFCLIFE','SBILIFE'];
+let S={syms:DEF.slice(),capital:500000,risk:1,minRR:2,demo:false,pb:true,bo:true,dz:true,hold:[],ts:0},R=[],HD={},MK=null,tab='scan',det=null,bt=null,errs=0,lastErr='',busy=false;
+const fm=v=>'₹'+Number(v).toLocaleString('en-IN',{maximumFractionDigits:2}),hash=s=>[...s].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+const PF=()=>window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Preferences;
+const save=()=>{const j=JSON.stringify(S);try{localStorage.setItem('ss-data',j)}catch(e){}try{PF()&&PF().set({key:'ss-data',value:j})}catch(e){}};
+async function load(){let j=null;try{if(PF())j=(await Promise.race([PF().get({key:'ss-data'}),new Promise(r=>setTimeout(()=>r({}),2500))])).value}catch(e){}if(!j)try{j=localStorage.getItem('ss-data')}catch(e){}if(j)try{S=Object.assign(S,JSON.parse(j))}catch(e){}draw()}
+/* ---------- data ---------- */
+async function http(url){const C=window.Capacitor,H=C&&C.Plugins&&C.Plugins.CapacitorHttp;
+ if(H){const r=await H.get({url,headers:{'User-Agent':'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36',Accept:'application/json'}});if(r.status!==200)throw new Error('HTTP '+r.status);return typeof r.data==='string'?JSON.parse(r.data):r.data}
+ const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+async function candles(sym){const u=sym.startsWith('^')?sym:sym+'.NS';let err;
+ for(const host of['query1','query2']){try{const j=await http(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(u)}?range=2y&interval=1d`),r=j.chart.result[0],q=r.indicators.quote[0],D={t:[],o:[],h:[],l:[],c:[],v:[]};
+  r.timestamp.forEach((t,i)=>{if(q.close[i]==null||q.high[i]==null||q.low[i]==null||q.open[i]==null)return;D.t.push(t);D.o.push(q.open[i]);D.h.push(q.high[i]);D.l.push(q.low[i]);D.c.push(q.close[i]);D.v.push(q.volume[i]||0)});
+  if(D.c.length<220)throw new Error('not enough history');return D}catch(e){err=e}}throw err}
+function demo(seed){let s=seed%233280||1;const rnd=()=>(s=(s*9301+49297)%233280)/233280,D={t:[],o:[],h:[],l:[],c:[],v:[]};let p=100+rnd()*900,tr=0;
+ for(let i=0;i<500;i++){if(i%50===0)tr=(rnd()-.4)*.005;const o=p,c=p*(1+tr+(rnd()-.5)*.03);D.t.push(1700000000+i*86400);D.o.push(o);D.c.push(c);D.h.push(Math.max(o,c)*(1+rnd()*.012));D.l.push(Math.min(o,c)*(1-rnd()*.012));D.v.push(1e6*(.6+rnd()*1.2));p=c}return D}
+/* ---------- indicators ---------- */
+function ind(D){const n=D.c.length,c=D.c;
+ const sma=k=>{const r=Array(n).fill(null);let s=0;for(let i=0;i<n;i++){s+=c[i];if(i>=k)s-=c[i-k];if(i>=k-1)r[i]=s/k}return r};
+ const ema=k=>{const r=[c[0]],m=2/(k+1);for(let i=1;i<n;i++)r.push(c[i]*m+r[i-1]*(1-m));return r};
+ D.s50=sma(50);D.s200=sma(200);D.e20=ema(20);
+ const rs=Array(n).fill(null),at=Array(n).fill(null);let ag=0,al=0,tr=0;
+ for(let i=1;i<n;i++){const d=c[i]-c[i-1],g=Math.max(d,0),l=Math.max(-d,0),t=Math.max(D.h[i]-D.l[i],Math.abs(D.h[i]-c[i-1]),Math.abs(D.l[i]-c[i-1]));
+  if(i<=14){ag+=g/14;al+=l/14;tr+=t/14;if(i===14){rs[i]=100-100/(1+ag/(al||1e-9));at[i]=tr}}
+  else{ag=(ag*13+g)/14;al=(al*13+l)/14;tr=(tr*13+t)/14;rs[i]=100-100/(1+ag/(al||1e-9));at[i]=tr}}
+ D.rsi=rs;D.atr=at;const v=D.v,va=Array(n).fill(null);let s=0;for(let i=0;i<n;i++){s+=v[i];if(i>=20)s-=v[i-20];if(i>=19)va[i]=s/20}D.va=va;return D}
+/* ---------- supply & demand zones ----------
+ Base = 1-2 small candles. Impulse = next candle with a big body that closes beyond the base.
+ Demand zone: base then strong rally. Supply zone: base then strong drop. A zone dies when price closes through it. */
+function zones(D,t){const{o,h,l,c,atr}=D,Z={d:[],s:[]};
+ for(let i=3;i<=t;i++){const a=atr[i-1];if(!a)continue;
+  for(const nb of[1,2]){const b0=i-nb;let ok=true,hi=-1e9,lo=1e9,top=-1e9,bot=1e9;
+   for(let k=b0;k<i;k++){if(Math.abs(c[k]-o[k])>.5*a||h[k]-l[k]>1.3*a){ok=false;break}hi=Math.max(hi,h[k]);lo=Math.min(lo,l[k]);top=Math.max(top,o[k],c[k]);bot=Math.min(bot,o[k],c[k])}
+   if(!ok)continue;const up=c[i]-o[i]>1.2*a&&c[i]>hi,dn=o[i]-c[i]>1.2*a&&c[i]<lo;if(!up&&!dn)continue;
+   const z=up?{k:'d',top,bot:lo,i:b0}:{k:'s',top:hi,bot,i:b0};let touches=0,inz=false,dead=false;
+   for(let j=i+1;j<=t;j++){if(up){if(c[j]<z.bot){dead=true;break}const e=l[j]<=z.top;if(e&&!inz)touches++;inz=e}else{if(c[j]>z.top){dead=true;break}const e=h[j]>=z.bot;if(e&&!inz)touches++;inz=e}}
+   if(dead||touches>2||t-i>150)break;z.touches=touches;z.age=t-i;(up?Z.d:Z.s).push(z);break}}
+ return Z}
+/* ---------- signal engine ---------- */
+function signal(D,t,O){const c=D.c[t],a=D.atr[t];if(!a||D.s200[t]==null||c<=D.s200[t])return null;
+ const tr=c>D.s50[t]&&D.s50[t]>D.s200[t],Z=zones(D,t),tags=[],r=D.rsi[t],surge=D.v[t]>=1.5*D.va[t];let sc=tr?2:0,sPB=null,sBO=null,dem=null;
+ if(O.pb&&tr&&Math.abs(c-D.e20[t])/D.e20[t]<=.03&&r>=38&&r<=56&&r>D.rsi[t-1]){tags.push(['Pullback to 20-day avg','p']);sc+=2;sPB=c-1.8*a}
+ if(O.bo&&tr&&c>Math.max(...D.h.slice(t-20,t))&&surge){tags.push(['Breakout on volume','b']);sc+=2;sBO=c-1.5*a}
+ if(O.dz){dem=Z.d.filter(z=>c>=z.bot&&c<=z.top*1.015&&D.l[t]>=z.bot*.995).sort((x,y)=>y.top-x.top)[0];if(dem){tags.push([dem.touches<=1?'Fresh demand zone':'Demand zone retest','d']);sc+=dem.touches<=1?3:2}}
+ if(!tags.length)return null;
+ const stop=dem?dem.bot-.25*a:(sPB??sBO),risk=c-stop;if(risk<=0||risk/c>.12)return null;
+ const sup=Z.s.filter(z=>z.bot>c*1.005).sort((x,y)=>x.bot-y.bot)[0],tgt=sup?sup.bot:c+2.5*risk,rr=(tgt-c)/risk;
+ if(rr<O.minRR)return null;if(rr>=3)sc+=1;if(surge)sc+=1;
+ return{t,sc,tags,entry:c,stop,tgt,rr,sup,dem,tr,risk,Z}}
+const caut=(D,t)=>{const c=D.c[t],z=zones(D,t).s.find(z=>c>=z.bot*.985&&c<=z.top);return z||null};
+const qtyOf=p=>Math.max(0,Math.min(Math.floor(S.capital*S.risk/100/p.risk),Math.floor(S.capital/p.entry)));
+function backtest(D,O){const n=D.c.length,T=[];let pos=null;
+ for(let t=205;t<n-1;t++){
+  if(pos){let ex=null;if(D.l[t]<=pos.stop)ex=Math.min(pos.stop,D.o[t]);else if(D.h[t]>=pos.tgt)ex=pos.tgt;else if(t-pos.t0>=15||(t>pos.t0+2&&D.c[t]<D.e20[t]))ex=D.c[t];if(ex!=null){T.push((ex-pos.e)/pos.r);pos=null}}
+  if(!pos){const s=signal(D,t,O);if(s){const e=D.o[t+1],r=e-s.stop;if(r>0&&(s.tgt-e)/r>=O.minRR*.8)pos={e,stop:s.stop,tgt:s.tgt,r,t0:t+1}}}}
+ const w=T.filter(x=>x>0),l=T.filter(x=>x<=0),tot=T.reduce((a,x)=>a+x,0);let pk=0,cu=0,dd=0;T.forEach(x=>{cu+=x;pk=Math.max(pk,cu);dd=Math.max(dd,pk-cu)});
+ return{n:T.length,win:T.length?w.length/T.length*100:0,avg:T.length?tot/T.length:0,tot,dd,pf:l.length?w.reduce((a,x)=>a+x,0)/-l.reduce((a,x)=>a+x,0):null}}
+/* ---------- scan ---------- */
+async function scan(){if(busy)return;busy=true;errs=0;lastErr='';R=[];draw();const syms=S.syms.slice(),pg=m=>{const e=$('#prog');if(e)e.textContent=m};
+ try{MK=ind(S.demo?demo(7):await candles('^NSEI'))}catch(e){MK=null;lastErr=String(e.message||e)}
+ let done=0;for(let i=0;i<syms.length;i+=6){await Promise.all(syms.slice(i,i+6).map(async s=>{try{const D=ind(S.demo?demo(hash(s)):await candles(s)),t=D.c.length-1;HD[s]=D;R.push({s,D,sig:signal(D,t,S),cau:caut(D,t)})}catch(e){errs++;lastErr=String(e.message||e)}done++;pg(`Scanning ${done}/${syms.length}…`)}))}
+ busy=false;S.ts=Date.now();save();draw()}
+/* ---------- views ---------- */
+function chart(D,p,Z){const N=90,t=D.c.length-1,s=Math.max(0,t-N+1),W=340,H=230,P=8,cnt=t-s+1,bw=(W-2*P)/cnt;
+ let lo=Math.min(...D.l.slice(s)),hi=Math.max(...D.h.slice(s));if(p){lo=Math.min(lo,p.stop);hi=Math.max(hi,Math.min(p.tgt,hi*1.12))}
+ const y=v=>+(H-P-(v-lo)/(hi-lo||1)*(H-2*P)).toFixed(1),x=i=>+(P+(i-s)*bw+bw/2).toFixed(1);let g='';
+ [...Z.d,...Z.s].forEach(z=>{const x0=Math.max(P,P+(z.i-s)*bw);g+=`<rect x="${x0}" y="${y(z.top)}" width="${W-P-x0}" height="${Math.max(2,y(z.bot)-y(z.top))}" fill="${z.k==='d'?'#22c55e':'#ef4444'}" opacity=".22"/>`});
+ for(let i=s;i<=t;i++){const col=D.c[i]>=D.o[i]?'#22c55e':'#ef4444',tp=y(Math.max(D.o[i],D.c[i]));g+=`<line x1="${x(i)}" x2="${x(i)}" y1="${y(D.h[i])}" y2="${y(D.l[i])}" stroke="${col}"/><rect x="${(x(i)-bw*.35).toFixed(1)}" y="${tp}" width="${(bw*.7).toFixed(1)}" height="${Math.max(1,y(Math.min(D.o[i],D.c[i]))-tp)}" fill="${col}"/>`}
+ g+=`<polyline fill="none" stroke="#f59e0b" stroke-width="1.2" points="${D.e20.slice(s).map((v,k)=>x(s+k)+','+y(v)).join(' ')}"/>`;
+ if(p)[[p.entry,'#3b82f6','Entry'],[p.stop,'#ef4444','Stop'],[p.tgt,'#22c55e','Target']].forEach(([v,cl,tx])=>{g+=`<line x1="${P}" x2="${W-P}" y1="${y(v)}" y2="${y(v)}" stroke="${cl}" stroke-dasharray="4 3"/><text x="${P+2}" y="${y(v)-3}" fill="${cl}" font-size="10">${tx}</text>`});
+ return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="background:#0e1730;border-radius:12px">${g}</svg>`}
+const DISC='Educational rules-based screener, not investment advice. Signals can be wrong and you can lose money. Do your own research and use a stop-loss.';
+function vScan(){const up=MK&&MK.c[MK.c.length-1]>MK.s50[MK.c.length-1];
+ const cands=R.filter(x=>x.sig).sort((a,b)=>b.sig.sc-a.sig.sc),cau=R.filter(x=>x.cau&&!x.sig);
+ let h=`<h1>Swing Scanner</h1><div class="mute">${S.demo?'<span class="a">DEMO MODE: fake prices for testing</span>':'NSE daily data · swing trades (days to weeks)'}</div><div style="margin:12px 0"><button class="btn w" data-a="scan">${busy?'Scanning…':'Scan '+S.syms.length+' stocks'}</button><div class="mute" id="prog" style="margin-top:6px">${S.ts&&!busy?'Last scan: '+new Date(S.ts).toLocaleString('en-IN'):''}</div></div>`;
+ if(MK)h+=`<div class="chip ${up?'g':'a'}">${up?'Nifty above its 50-day average: uptrend':'Nifty below its 50-day average: be careful with new buys'}</div>`;
+ if(!busy&&S.ts&&errs)h+=`<div class="warn">${errs} stock(s) could not be fetched${R.length?'':' (none worked)'}. Last error: ${esc(lastErr)}. Check internet, or try Demo mode in Settings.</div>`;
+ if(R.length||busy){h+=`<h2>Buy candidates (${cands.length})</h2>`;
+  if(!cands.length&&!busy)h+=`<div class="card mute">No stock meets all the rules right now. That is normal; waiting is a valid choice.</div>`;
+  h+=cands.map(x=>{const p=x.sig,q=qtyOf(p);return `<div class="card cand" data-a="open" data-v="${esc(x.s)}"><div class="row"><b style="font-size:17px">${esc(x.s)}</b><span class="sc">Score ${p.sc}/12</span></div><div>${p.tags.map(t=>`<span class="tag ${t[1]}">${t[0]}</span>`).join('')}</div><div class="grid"><div><small>Entry</small>${fm(p.entry)}</div><div class="r"><small>Stop</small>${fm(p.stop)}</div><div class="g"><small>Target</small>${fm(p.tgt)}</div><div><small>R:R</small>${p.rr.toFixed(1)}</div></div><small>Qty ${q} · invest ${fm(q*p.entry)} · risk ${fm(q*p.risk)}</small></div>`}).join('');
+  if(cau.length)h+=`<h2>At supply zone (caution / exit watch)</h2>`+cau.map(x=>`<div class="card cand" data-a="open" data-v="${esc(x.s)}"><div class="row"><b>${esc(x.s)}</b><span class="tag s">In supply zone</span></div><small>Price is near a zone where sellers stepped in before. Holders may consider booking profit.</small></div>`).join('')}
+ else h+=`<div class="card mute">Tap Scan to fetch the latest daily prices and find setups. The first scan takes a few seconds.</div>`;
+ return h+`<div class="note">${DISC}</div>`}
+function vDet(){const x=R.find(r=>r.s===det)||{s:det,D:HD[det]};if(!x.D)return'';const D=x.D,t=D.c.length-1,p=x.sig||signal(D,t,S),Z=p?p.Z:zones(D,t);
+ const near=(a,f)=>a.filter(f).slice(0,3).map(z=>`${fm(z.bot)} – ${fm(z.top)} <small>(tested ${z.touches}×)</small>`).join('<br>')||'<span class="mute">none nearby</span>';
+ const c=D.c[t],B=bt||backtest(D,S),q=p?qtyOf(p):0;
+ return `<div class="det"><div><button class="btn g" data-a="close">← Back</button><div class="row" style="margin:12px 0 6px"><h1 style="font-size:24px">${esc(det)}</h1><b>${fm(c)}</b></div>${chart(D,p,Z)}<small>Green bands: demand zones · Red bands: supply zones · Orange line: 20-day average</small>
+ <h2>Trade plan</h2>${p?`<div class="card">${p.tags.map(t=>`<span class="tag ${t[1]}">${t[0]}</span>`).join('')}<div class="grid"><div><small>Entry</small>${fm(p.entry)}</div><div class="r"><small>Stop</small>${fm(p.stop)}</div><div class="g"><small>Target</small>${fm(p.tgt)}</div><div><small>R:R</small>${p.rr.toFixed(1)}</div></div><small>Quantity ${q} · invest ${fm(q*p.entry)} · max loss ${fm(q*p.risk)} (${S.risk}% of capital)</small><br><small>Target ${p.sup?'is the next supply zone above':'is 2.5× the risk (no supply zone overhead)'}. Exit early if the price closes below the 20-day average.</small></div>`:`<div class="card mute">No active buy setup for this stock right now.</div>`}
+ <h2>Zones</h2><div class="card"><b class="g">Demand (buyers)</b><br>${near(Z.d,z=>true)}<br><br><b class="r">Supply (sellers)</b><br>${near(Z.s,z=>true)}</div>
+ <h2>Backtest of these rules on this stock</h2><div class="card">${B.n?`<div class="grid"><div><small>Trades</small>${B.n}</div><div><small>Win rate</small>${B.win.toFixed(0)}%</div><div><small>Avg R</small>${B.avg.toFixed(2)}</div><div><small>Max drawdown</small>${B.dd.toFixed(1)}R</div></div><small>Total ${B.tot.toFixed(1)}R${B.pf?' · profit factor '+B.pf.toFixed(2):''}. R = the amount risked per trade. Uses next-day open entries and ignores brokerage, taxes and slippage. Past results do not predict future ones.</small>`:'<span class="mute">No past trades with these rules on this stock.</span>'}</div>
+ <div class="note">${DISC}</div></div></div>`}
+function hstat(h,D){const t=D.c.length-1,c=D.c[t],fl=[],Z=zones(D,t);
+ if(h.stop&&c<=h.stop)fl.push(['Stop-loss hit: exit as planned','r']);if(c<D.e20[t])fl.push(['Closed below the 20-day average','a']);
+ if(Z.s.find(z=>c>=z.bot*.985&&c<=z.top))fl.push(['At a supply zone (resistance)','a']);if(h.target&&c>=h.target)fl.push(['Target reached: consider booking profit','g']);
+ if(!fl.length)fl.push(['Trend intact: no exit signal','g']);return{c,fl,pl:(c-h.buy)*h.qty,pc:(c/h.buy-1)*100}}
+function vHold(){let h=`<h1>Holdings</h1><div class="mute">Add what you own. The app shows exit signals.</div><div class="card" style="margin-top:12px"><label>Symbol (e.g. TCS)</label><input id="hs"><div class="row"><div><label>Buy price</label><input id="hb" type="number" inputmode="decimal"></div><div><label>Quantity</label><input id="hq" type="number" inputmode="numeric"></div></div><div class="row"><div><label>Stop (optional)</label><input id="hst" type="number" inputmode="decimal"></div><div><label>Target (optional)</label><input id="htg" type="number" inputmode="decimal"></div></div><button class="btn w" data-a="addh">Add holding</button></div>`;
+ h+=S.hold.map((x,i)=>{const D=HD[x.s];if(!D)return `<div class="card"><b>${esc(x.s)}</b> <small>loading price…</small></div>`;const s=hstat(x,D);return `<div class="card"><div class="row"><b style="font-size:17px">${esc(x.s)}</b><span class="${s.pl>=0?'g':'r'}"><b>${s.pl>=0?'+':'−'}${fm(Math.abs(s.pl))}</b> (${s.pc.toFixed(1)}%)</span></div><small>${x.qty} × ${fm(x.buy)} · now ${fm(s.c)}</small><div>${s.fl.map(f=>`<span class="tag ${f[1]==='g'?'d':f[1]==='r'?'s':'a'}">${f[0]}</span>`).join('')}</div><div style="text-align:right"><button class="btn g" style="padding:6px 12px" data-a="delh" data-v="${i}">Remove</button></div></div>`}).join('');
+ return h+`<div class="note">${DISC}</div>`}
+function vSet(){return `<h1>Settings</h1><div class="card"><label>Trading capital (₹)</label><input data-f="capital" type="number" inputmode="numeric" value="${S.capital}"><label>Risk per trade (% of capital)</label><input data-f="risk" type="number" step="0.1" inputmode="decimal" value="${S.risk}"><label>Minimum reward-to-risk</label><input data-f="minRR" type="number" step="0.1" inputmode="decimal" value="${S.minRR}"></div>
+ <div class="card"><b>Strategies to use</b><div class="cb"><input type="checkbox" data-f="dz" ${S.dz?'checked':''}> Supply &amp; demand zones</div><div class="cb"><input type="checkbox" data-f="pb" ${S.pb?'checked':''}> Pullback to 20-day average</div><div class="cb"><input type="checkbox" data-f="bo" ${S.bo?'checked':''}> Breakout on volume</div></div>
+ <div class="card"><label>Watchlist (NSE symbols, comma separated)</label><textarea data-f="syms" rows="5">${esc(S.syms.join(', '))}</textarea><small>Some symbols may have changed. Any that fail are skipped.</small><br><br><button class="btn g" data-a="reset">Reset to default list</button></div>
+ <div class="card"><div class="cb"><input type="checkbox" data-f="demo" ${S.demo?'checked':''}> Demo mode (fake prices, for testing the app only)</div></div>
+ <div class="card"><b>How the signals work</b><p class="mute">Buy ideas need the price above its 200-day average. They then need one of: a first-time touch of a demand zone, a pullback to the 20-day average in an uptrend, or a high-volume breakout. The stop sits below the zone or 1.5–1.8 × ATR. The target is the next supply zone, or 2.5 × the risk, and trades below your minimum reward-to-risk are dropped. Quantity is set so a stop-out loses only your chosen % of capital. Short selling is not suggested: sell signals are exit signals for shares you hold.</p></div><div class="note">${DISC}</div>`}
+function draw(){$('#app').innerHTML=({scan:vScan,hold:vHold,set:vSet}[tab])();$('#det').innerHTML=det?vDet():'';document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.v===tab))}
+async function loadHold(){for(const h of S.hold){if(!HD[h.s]){try{HD[h.s]=ind(S.demo?demo(hash(h.s)):await candles(h.s))}catch(e){}}}draw()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+ if(a==='tab'){tab=v;draw();if(v==='hold')loadHold()}else if(a==='scan')scan();
+ else if(a==='open'){det=v;bt=null;draw();const x=R.find(r=>r.s===v);setTimeout(()=>{bt=backtest((x||{D:HD[v]}).D,S);draw()},30)}
+ else if(a==='close'){det=null;draw()}
+ else if(a==='addh'){const s=$('#hs').value.trim().toUpperCase(),bp=+$('#hb').value,q=+$('#hq').value;if(!s||!(bp>0)||!(q>0))return;S.hold.push({s,buy:bp,qty:q,stop:+$('#hst').value||0,target:+$('#htg').value||0});save();draw();loadHold()}
+ else if(a==='delh'){S.hold.splice(+v,1);save();draw()}else if(a==='reset'){S.syms=DEF.slice();save();draw()}});
+document.addEventListener('change',e=>{const t=e.target,f=t.dataset&&t.dataset.f;if(!f)return;if(t.type==='checkbox')S[f]=t.checked;else if(f==='syms')S.syms=[...new Set(t.value.toUpperCase().split(/[\s,]+/).filter(Boolean))];else S[f]=+t.value||S[f];save();draw()});
+draw();load();
+</script></body></html>
